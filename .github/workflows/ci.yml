@@ -37,7 +37,7 @@ jobs:
         continue-on-error: true
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.12.2
+          version: v2.16.0
 
       - name: Run tests
         run: go test -v -coverprofile=coverage.txt ./...
@@ -47,7 +47,7 @@ jobs:
 
       - name: Upload coverage report
         if: matrix.go == '1.26'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-report
           path: coverage.txt

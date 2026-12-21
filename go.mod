@@ -1,8 +1,6 @@
 module github.com/SemRels/updater-replace
 
-go 1.25
-
-toolchain go1.27.5
+go 1.27.2
 
 require (
 	github.com/bmatcuk/doublestar/v4 v4.10.7

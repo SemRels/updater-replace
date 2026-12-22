@@ -36,13 +36,13 @@ func run(stdout, stderr io.Writer, getenv func(string) string) int {
 		)),
 	})
 	if err != nil {
-		fmt.Fprintln(stderr, "updater-replace:", err)
+		_, _ = fmt.Fprintln(stderr, "updater-replace:", err)
 		return 1
 	}
 
 	root, err := os.Getwd()
 	if err != nil {
-		fmt.Fprintln(stderr, "updater-replace:", err)
+		_, _ = fmt.Fprintln(stderr, "updater-replace:", err)
 		return 1
 	}
 
@@ -69,7 +69,7 @@ func run(stdout, stderr io.Writer, getenv func(string) string) int {
 		},
 	})
 	if err != nil {
-		fmt.Fprintln(stderr, "updater-replace:", err)
+		_, _ = fmt.Fprintln(stderr, "updater-replace:", err)
 		return 1
 	}
 

@@ -10,6 +10,49 @@ Generic pre-tag updater for semrel. It replaces regular expressions or literal
 text in arbitrary project files, validates expected match counts before writing,
 and preserves file modes and existing CRLF line endings.
 
+This plugin is distributed as the standalone Go binary
+`semrel-plugin-updater-replace`. Semrel executes the binary as a subprocess,
+provides plugin configuration through `SEMREL_PLUGIN_*` environment variables,
+provides release context through `SEMREL_*` environment variables, reads
+standard output, and treats exit code `0` as success and any non-zero exit code
+as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your
+`$PATH`.
+
+## Installation
+
+```sh
+semrel plugin install @semrel/updater-replace
+```
+
+This installs the binary from the registry and records its checksums in
+`.semrel.lock`. See the [plugin documentation] for configuration, prerequisites,
+and dry-run behavior.
+
+### Binary
+
+```bash
+go install github.com/SemRels/updater-replace/cmd/plugin@latest
+```
+
+### Docker
+
+Pre-built, multi-platform images (linux/amd64, linux/arm64) are published to the
+GitHub Container Registry on every release:
+
+```bash
+docker pull ghcr.io/semrels/updater-replace:latest
+```
+
+Images are signed with [cosign](https://github.com/sigstore/cosign) and include
+a full SBOM attestation. Verify the signature:
+
+```bash
+cosign verify ghcr.io/semrels/updater-replace:latest \
+  --certificate-identity-regexp 'https://github.com/SemRels/updater-replace/.github/workflows/container.yml.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+
 ## Configuration
 
 Use the plugin during `pre-tag` so the changed files are available to the
@@ -17,7 +60,7 @@ release commit:
 
 ```yaml
 plugins:
-  - uses: updater-replace
+  - uses: "@semrel/updater-replace"
     phase: pre-tag
     args:
       files: README.md,docs/**/*.md
@@ -27,26 +70,30 @@ plugins:
       countMatches: "true"
 ```
 
-The flat form configures one rule. `files` and `ignore` accept comma,
-semicolon, or newline-separated patterns.
+## Options
 
-| Argument | Environment variable | Description |
-|---|---|---|
-| `files` | `SEMREL_PLUGIN_FILES` | Required file patterns, including recursive `**` globs |
-| `ignore` | `SEMREL_PLUGIN_IGNORE` | Exclusion patterns |
-| `from` | `SEMREL_PLUGIN_FROM` | Required Go regular expression |
-| `to` | `SEMREL_PLUGIN_TO` | Replacement string and template |
-| `literal` | `SEMREL_PLUGIN_LITERAL` | Treat `from` as literal text |
-| `flags` | `SEMREL_PLUGIN_FLAGS` | Go regexp flags: `i`, `m`, `s`, and `U` |
-| `countMatches` | `SEMREL_PLUGIN_COUNT_MATCHES` | Include match counts in the per-file summary |
-| `replacements` | `SEMREL_PLUGIN_REPLACEMENTS` | YAML or JSON array for multiple rules |
+Every option can be set as an entry under `args` in `.semrel.yaml`. semrel
+passes each entry to the plugin as the environment variable shown in the table,
+so you can also set that variable directly (for example in your CI environment)
+instead of using `args`.
 
-Because semrel passes each `args` value through one environment variable, use a
-YAML block scalar for structured rules:
+| Argument | Environment variable | Required | Description | Default |
+| --- | --- | --- | --- | --- |
+| `files` | `SEMREL_PLUGIN_FILES` | Required | File patterns, including recursive `**` globs. Comma, semicolon, or newline-separated. | None |
+| `ignore` | `SEMREL_PLUGIN_IGNORE` | Optional | Exclusion patterns, same separators as `files`. | None |
+| `from` | `SEMREL_PLUGIN_FROM` | Required | Go regular expression to match. | None |
+| `to` | `SEMREL_PLUGIN_TO` | Optional | Replacement string and template. | Empty string |
+| `literal` | `SEMREL_PLUGIN_LITERAL` | Optional | Treat `from` as literal text. | false |
+| `flags` | `SEMREL_PLUGIN_FLAGS` | Optional | Go regexp flags: `i`, `m`, `s`, and `U`. | None |
+| `countMatches` | `SEMREL_PLUGIN_COUNT_MATCHES` | Optional | Include match counts in the per-file summary. | false |
+| `replacements` | `SEMREL_PLUGIN_REPLACEMENTS` | Optional | YAML or JSON array for multiple rules. When set, it replaces the flat options. | None |
+
+The flat form configures one rule. Because semrel passes each `args` value
+through one environment variable, use a YAML block scalar for structured rules:
 
 ```yaml
 plugins:
-  - uses: updater-replace
+  - uses: "@semrel/updater-replace"
     phase: pre-tag
     args:
       replacements: |
@@ -124,10 +171,12 @@ exits non-zero.
 ## Local development
 
 ```bash
-go test ./...
-go build ./cmd/plugin
+task test
+task build
 ```
 
 ## License
 
 Apache-2.0
+
+[plugin documentation]: https://www.semrel.io/plugins/updaters/updater-replace/

@@ -11,13 +11,26 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SemRels/semrel-api/sdk"
 	plugin "github.com/SemRels/updater-replace/internal/plugin"
 )
 
-const pluginSchemaVersion = 1
+const (
+	pluginName          = "updater-replace"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
 
 func main() {
-	os.Exit(run(os.Stdout, os.Stderr, os.Getenv))
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Updater:        newUpdaterServer(os.Stderr),
+	})
 }
 
 func run(stdout, stderr io.Writer, getenv func(string) string) int {
@@ -49,7 +62,7 @@ func run(stdout, stderr io.Writer, getenv func(string) string) int {
 	result, err := plugin.Apply(plugin.Config{
 		Root:   root,
 		Rules:  rules,
-		DryRun: parseBool(getenv("SEMREL_DRY_RUN")) || parseBool(getenv("SEMREL_PLUGIN_DRY_RUN")),
+		DryRun: isDryRun(getenv),
 		Template: plugin.TemplateData{
 			NextVersion: normalizeVersion(
 				firstNonEmpty(getenv("SEMREL_VERSION"), getenv("SEMREL_NEXT_VERSION")),
@@ -94,6 +107,10 @@ func run(stdout, stderr io.Writer, getenv func(string) string) int {
 		_, _ = fmt.Fprintf(stdout, "%s\n", strings.Join(result.ModifiedFiles(), "\n"))
 	}
 	return 0
+}
+
+func isDryRun(getenv func(string) string) bool {
+	return parseBool(getenv("SEMREL_DRY_RUN")) || parseBool(getenv("SEMREL_PLUGIN_DRY_RUN"))
 }
 
 func parseBool(raw string) bool {
